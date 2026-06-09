@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Quran Journey — Article Writer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; min-height: 100vh; padding: 2rem 1rem; }
+  .container { max-width: 700px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 { font-size: 24px; font-weight: 600; color: #1a1a1a; }
+  .header p { font-size: 14px; color: #666; margin-top: 6px; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e5e5; padding: 1.5rem; margin-bottom: 1rem; }
+  label { display: block; font-size: 13px; font-weight: 500; color: #555; margin-bottom: 6px; }
+  input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; transition: border 0.15s; }
+  input:focus, select:focus, textarea:focus { border-color: #888; }
+  textarea { resize: vertical; min-height: 80px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+  .btn { width: 100%; padding: 12px; font-size: 15px; font-weight: 500; cursor: pointer; background: #1a1a1a; color: #fff; border: none; border-radius: 8px; transition: background 0.15s; }
+  .btn:hover { background: #333; }
+  .btn:disabled { background: #aaa; cursor: not-allowed; }
+  .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .result-header span { font-size: 14px; font-weight: 500; color: #333; }
+  .copy-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 14px; cursor: pointer; background: #f0f0f0; border: 1px solid #ddd; border-radius: 8px; color: #333; }
+  .copy-btn:hover { background: #e5e5e5; }
+  .article-output { font-size: 14px; line-height: 1.8; color: #222; white-space: pre-wrap; }
+  .loading { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #666; padding: 1rem 0; justify-content: center; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #aaa; animation: pulse 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,80%,100%{opacity:0.3} 40%{opacity:1} }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>The Quran Journey</h1>
+    <p>AI Article Writer — Topic likho, article tayar</p>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label>Article topic *</label>
+      <input type="text" id="topic" placeholder="e.g. Benefits of learning Tajweed" />
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Language</label>
+        <select id="lang">
+          <option value="English">English</option>
+          <option value="Urdu Roman">Urdu (Roman)</option>
+          <option value="English and Urdu mix">English + Urdu mix</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Length</label>
+        <select id="length">
+          <option value="400">Short (400 words)</option>
+          <option value="700" selected>Medium (700 words)</option>
+          <option value="1000">Long (1000 words)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Extra instructions (optional)</label>
+      <textarea id="extra" placeholder="e.g. Keep it simple for kids, write for UK audience..."></textarea>
+    </div>
+    <button class="btn" id="genBtn" onclick="generateArticle()">Generate Article</button>
+  </div>
+
+  <div id="loadingDiv" class="loading hidden">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    <span>Article likh raha hun...</span>
+  </div>
+
+  <div id="resultCard" class="card hidden">
+    <div class="result-header">
+      <span>Generated Article</span>
+      <button class="copy-btn" onclick="copyArticle()">
+        <span id="copyText">Copy karo</span>
+      </button>
+    </div>
+    <div class="article-output" id="articleOutput"></div>
+  </div>
+</div>
+
+<script>
+async function generateArticle() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { alert('Topic likho pehle!'); return; }
+  const lang = document.getElementById('lang').value;
+  const words = document.getElementById('length').value;
+  const extra = document.getElementById('extra').value.trim();
+
+  document.getElementById('genBtn').disabled = true;
+  document.getElementById('loadingDiv').classList.remove('hidden');
+  document.getElementById('resultCard').classList.add('hidden');
+
+  const system = `You are a professional content writer for "The Quran Journey" — an online Quran teaching institute serving students in UK, USA and Pakistan. Courses include Tajweed, Hifz, Quran Recitation, Norani Qaida, and Islamic Studies. Write SEO-friendly blog articles that are informative, warm and trustworthy. Naturally mention The Quran Journey where relevant. Include a compelling title, introduction, body sections with headings (use ## for H2), and a conclusion with a soft call-to-action to enroll. Write in ${lang}. Approximately ${words} words. Plain text only.`;
+
+  const msg = `Write a blog article about: "${topic}"${extra ? '\n\nExtra instructions: ' + extra : ''}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        system: system,
+        messages: [{ role: 'user', content: msg }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(b => b.text || '').join('');
+    document.getElementById('articleOutput').textContent = text;
+    document.getElementById('resultCard').classList.remove('hidden');
+  } catch(e) {
+    alert('Error aaya — dobara try karo');
+  } finally {
+    document.getElementById('genBtn').disabled = false;
+    document.getElementById('loadingDiv').classList.add('hidden');
+  }
+}
+
+function copyArticle() {
+  const text = document.getElementById('articleOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    document.getElementById('copyText').textContent = 'Copied!';
+    setTimeout(() => document.getElementById('copyText').textContent = 'Copy karo', 2000);
+  });
+}
+</script>
+</body>
+</html>
